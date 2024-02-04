@@ -1,16 +1,7 @@
 package com.africa.semicolon.ewallet.services.registration.otp;
 
 import com.africa.semicolon.ewallet.data.models.User;
-
-import com.africa.semicolon.ewallet.dtos.request.ConfirmOTPRequest;
-import com.africa.semicolon.ewallet.dtos.request.RegistrationRequest;
-import com.africa.semicolon.ewallet.dtos.request.ResendOTPRequest;
-import com.africa.semicolon.ewallet.enums.Role;
-import com.africa.semicolon.ewallet.exceptions.GenericHandlerException;
-import com.africa.semicolon.ewallet.services.user.UserService;
-=======
 import com.africa.semicolon.ewallet.data.models.VerificationOTP;
-import com.africa.semicolon.ewallet.data.repositories.UserRepo;
 import com.africa.semicolon.ewallet.dtos.request.RegistrationRequest;
 import com.africa.semicolon.ewallet.dtos.request.SendOTPRequest;
 import com.africa.semicolon.ewallet.dtos.request.VerifyOTPRequest;
@@ -18,15 +9,13 @@ import com.africa.semicolon.ewallet.enums.Role;
 import com.africa.semicolon.ewallet.exceptions.GenericHandlerException;
 import com.africa.semicolon.ewallet.services.email.EmailSender;
 import com.africa.semicolon.ewallet.services.user.UserService;
-import com.africa.semicolon.ewallet.utils.OTPGenerator;
 import jakarta.mail.MessagingException;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
 import java.time.LocalDateTime;
-
-
 
 @Service
 @AllArgsConstructor
@@ -34,23 +23,13 @@ public class RegistrationServiceImpl implements RegistrationService{
     @Autowired
     private UserService userService;
     @Autowired
-    private UserRepo userRepo;
+    private PasswordEncoder passwordEncoder;
+
     @Autowired
     private VerificationOTPService verificationOTPService;
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+
     @Autowired
     private EmailSender emailSender;
-    @Override
-    public String register(RegistrationRequest registrationRequest) {
-        boolean isExist = userService.findUserByEmailAddress(registrationRequest.getEmailAddress())
-                .isPresent();
-        if (isExist)throw new GenericHandlerException("User with email already exist");
-        return userService.createAccount(new User(
-
-
-
-
     @Override
     public String register(RegistrationRequest registrationRequest) throws MessagingException {
         boolean isExist = userService.findUserByEmailAddress(registrationRequest.getEmailAddress())
@@ -63,18 +42,7 @@ public class RegistrationServiceImpl implements RegistrationService{
                 passwordEncoder.encode(registrationRequest.getPassword()),
                 Role.USER
         ));
-    }
 
-    @Override
-    public String confirmOTP(ConfirmOTPRequest confirmOTPRequest) {
-        return null;
-    }
-
-    @Override
-    public String resendConfirmationOTP(ResendOTPRequest resendOTPRequest) {
-        return null;
-    }
-=======
         emailSender.send(registrationRequest.getEmailAddress(), buildEmail(registrationRequest.getFirstName(), oTP));
         return oTP;
     }
@@ -98,22 +66,8 @@ public class RegistrationServiceImpl implements RegistrationService{
     }
 
     @Override
-    public String resendVerificationOTP(SendOTPRequest sendOTPRequest) throws MessagingException {
-       var foundUser= userRepo.findUserByEmailAddressIgnoreCase(sendOTPRequest.getEmailAddress())
-                .orElseThrow(()->
-                        new GenericHandlerException("User with this" + sendOTPRequest.getEmailAddress() +"does not exist"));
-       if (!foundUser.getIsDisabled()) throw new GenericHandlerException("You are already a verified user");
-       String oTP = OTPGenerator.generateOTP().toString();
-        VerificationOTP verificationOTP = new VerificationOTP(
-                oTP,
-                LocalDateTime.now(),
-                LocalDateTime.now().plusMinutes(10),
-                foundUser
-        );
-        verificationOTPService.saveVerificationOTP(verificationOTP);
-        emailSender.send(sendOTPRequest.getEmailAddress(), buildEmail(foundUser.getFirstName(), oTP));
-
-        return oTP;
+    public String resendVerificationOTP(SendOTPRequest sendOTPRequest) {
+        return null;
     }
 
     private String buildEmail(String name, String link) {
@@ -186,5 +140,4 @@ public class RegistrationServiceImpl implements RegistrationService{
     }
 
 
->>>>>>> aee9af0e7b39e430cb08826f8cf583fa2f823c76
 }
